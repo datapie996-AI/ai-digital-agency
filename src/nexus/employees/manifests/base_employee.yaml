@@ -1,0 +1,24 @@
+employee_id: base-employee
+name: Base Employee
+department: operations
+role: foundation
+version: 0.1.0
+manager: company-brain
+description: Foundation employee definition for Nexus.
+capabilities:
+  - name: Search
+    description: Search for information.
+  - name: Analyze
+    description: Analyze information.
+permissions:
+  - name: Filesystem
+    description: Read local files.
+goals:
+  - name: Foundation
+    description: Provide the base lifecycle for future employees.
+kpis:
+  - name: Readiness
+    description: Measures whether the employee is initialized correctly.
+metadata:
+  owner: Nexus
+  model_provider: none
