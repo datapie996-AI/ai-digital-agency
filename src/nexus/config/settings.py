@@ -12,6 +12,13 @@ class Settings(BaseSettings):
         default="development", alias="NEXUS_ENVIRONMENT"
     )
     log_level: str = Field(default="INFO", alias="NEXUS_LOG_LEVEL")
+    browser_type: str = Field(default="chromium", alias="NEXUS_BROWSER_TYPE")
+    headless: bool = Field(default=True, alias="NEXUS_HEADLESS")
+    viewport_width: int = Field(default=1280, alias="NEXUS_VIEWPORT_WIDTH")
+    viewport_height: int = Field(default=720, alias="NEXUS_VIEWPORT_HEIGHT")
+    timeout: int = Field(default=30000, alias="NEXUS_TIMEOUT")
+    download_directory: str = Field(default="./downloads", alias="NEXUS_DOWNLOAD_DIRECTORY")
+    user_agent: str | None = Field(default=None, alias="NEXUS_USER_AGENT")
 
     model_config = SettingsConfigDict(
         env_file=".env",
