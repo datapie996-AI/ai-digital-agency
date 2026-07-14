@@ -50,9 +50,11 @@ class GoogleMapsConnector(BusinessDataProvider):
 
         try:
             page = self._start_browser()
-            page.goto("https://www.google.com/maps", timeout=10000)
-            # Wait for the search box to be ready
-            page.wait_for_selector('input#searchboxinput', state="visible", timeout=10000)
+            page.goto("https://www.google.com/maps", timeout=30000)
+            # Wait for the search box container to be in the DOM
+            page.wait_for_selector('#searchbox', state="attached", timeout=10000)
+            # Wait for the search box input to be visible
+            page.wait_for_selector('input#searchboxinput[aria-label="Search"]', state="visible", timeout=30000)
 
             # Prepare the search query
             query = request.query
@@ -61,7 +63,7 @@ class GoogleMapsConnector(BusinessDataProvider):
             self.logger.debug("Search query: %s", query)
 
             # Fill in the search box and submit
-            page.fill('input#searchboxinput', query)
+            page.fill('input#searchboxinput[aria-label="Search"]', query)
             page.keyboard.press("Enter")
 
             # Wait for results to load
@@ -177,13 +179,12 @@ class GoogleMapsConnector(BusinessDataProvider):
         """
         try:
             page = self._start_browser()
-            page.goto("https://www.google.com/maps", timeout=10000)
-            # Check if the search box is present
-            search_box = page.query_selector('input#searchboxinput')
-            if search_box and search_box.is_visible():
-                return {"status": "healthy", "service": "google_maps"}
-            else:
-                return {"status": "unhealthy", "service": "google_maps", "reason": "Search box not found"}
+            page.goto("https://www.google.com/maps", timeout=30000)
+            # Wait for the search box container to be in the DOM
+            page.wait_for_selector('#searchbox', state="attached", timeout=10000)
+            # Wait for the search box input to be visible
+            page.wait_for_selector('input#searchboxinput[aria-label="Search"]', state="visible", timeout=30000)
+            return {"status": "healthy", "service": "google_maps"}
         except Exception as e:
             self.logger.error("Health check failed: %s", e)
             return {"status": "unhealthy", "service": "google_maps", "reason": str(e)}

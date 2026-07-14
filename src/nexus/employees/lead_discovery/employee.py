@@ -9,7 +9,7 @@ from nexus.employees.models.employee import Employee
 from nexus.employees.models.manifest import EmployeeManifest
 from nexus.kernel.kernel import NexusKernel
 from nexus.providers.services.provider_manager import ProviderManager
-
+from logging import getLogger
 
 class LeadDiscoveryEmployee(Employee):
     """Employee responsible only for discovering businesses through the provider framework."""
@@ -29,6 +29,7 @@ class LeadDiscoveryEmployee(Employee):
         self.provider_manager = provider_manager
         self.kernel = kernel
         self.service = LeadDiscoveryService(provider_manager=provider_manager, kernel=kernel)
+        self.logger = getLogger(__name__)
 
     def initialize(self) -> None:
         """Initialize the employee and mark it as ready."""
@@ -58,10 +59,12 @@ class LeadDiscoveryEmployee(Employee):
         if request is None:
             raise TypeError("A LeadDiscoveryRequest is required")
 
+        self.logger.debug("Starting lead discovery for request: %s", request)
         self.runtime.status = "working"
         self.runtime.current_task = "discover_businesses"
         self.runtime.last_active = datetime.now(timezone.utc)
         result = self.service.discover(request)
+        self.logger.debug("Lead discovery completed, found %d businesses", result.business_count)
         self.runtime.runtime_metadata["last_result_count"] = result.business_count
         self.runtime.status = "ready"
         return result

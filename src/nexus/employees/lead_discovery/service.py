@@ -29,34 +29,46 @@ class LeadDiscoveryService:
         """Discover businesses using the selected provider and normalize the results."""
         started_at = time.perf_counter()
         self.logger.info("Request started")
+        self.logger.debug("Discover request received: %s", request)
 
         provider_name = self._select_provider_name(request)
+        self.logger.debug("Provider selection result: %s", provider_name)
         if provider_name is None:
             self.logger.warning("No provider available")
             return LeadDiscoveryResult(businesses=[], business_count=0, provider_used=None)
 
         self.logger.info("Provider selected: %s", provider_name)
+        self.logger.debug("Selected provider: %s", provider_name)
         provider = self.provider_manager.get_provider(provider_name)
+        self.logger.debug("Provider instance retrieved: %s", provider)
         if provider is None:
             self.logger.warning("Selected provider unavailable")
             return LeadDiscoveryResult(businesses=[], business_count=0, provider_used=provider_name)
 
+        self.logger.debug("Creating search request")
         search_request = BusinessSearchRequest(
             query=request.business_category or "",
             location=request.city or request.region or request.country,
             category=request.business_category,
             limit=request.max_results,
         )
+        self.logger.debug("Search request created: %s", search_request)
 
         try:
+            self.logger.debug("Calling provider.search_businesses")
             raw_results = provider.search_businesses(search_request)
+            self.logger.debug("Provider search completed, raw results: %d", len(raw_results))
         except Exception as exc:  # noqa: BLE001
             self.logger.exception("Provider error: %s", exc)
             return LeadDiscoveryResult(businesses=[], business_count=0, provider_used=provider_name)
 
         self.logger.info("Businesses retrieved: %d", len(raw_results))
+        self.logger.debug("Raw results: %s", raw_results)
+        
+        self.logger.debug("Normalizing businesses")
         normalized = [self._normalize_business(result, provider_name) for result in raw_results]
-        self.logger.info("Businesses normalized: %d", len(normalized))
+        self.logger.debug("Businesses normalized: %d", len(normalized))
+        self.logger.debug("Normalized businesses: %s", normalized)
 
         event = BusinessesDiscoveredEvent(
             event_id=str(uuid.uuid4()),
@@ -72,11 +84,14 @@ class LeadDiscoveryService:
                 "business_count": len(normalized),
             },
         )
+        self.logger.debug("Publishing event: %s", event.event_id)
         self.kernel.publish(event)
         self.logger.info("Event published")
+        self.logger.debug("Event published successfully")
 
         execution_time_ms = int((time.perf_counter() - started_at) * 1000)
-        self.logger.info("Request completed")
+        self.logger.info("Request completed in %d ms", execution_time_ms)
+        self.logger.debug("Returning result: %d businesses", len(normalized))
         return LeadDiscoveryResult(
             businesses=normalized,
             business_count=len(normalized),

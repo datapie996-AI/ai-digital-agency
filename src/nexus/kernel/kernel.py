@@ -125,6 +125,7 @@ class NexusKernel:
 
     def dispatch_command(self, command_name: str, payload: Any = None) -> Any:
         """Dispatch a console command to the appropriate registered component."""
+        self.logger.debug("Received command: %s, payload type: %s", command_name, type(payload).__name__ if payload is not None else None)
         if command_name == "discover_businesses":
             from nexus.employees.lead_discovery.models import LeadDiscoveryRequest
 
@@ -133,6 +134,8 @@ class NexusKernel:
             employee = self._registered_employees.get("lead-discovery-specialist")
             if employee is None:
                 return {"status": "error", "message": "Lead discovery employee is not registered"}
+            # Use the instance logger instead of an undefined global name.
+            self.logger.debug("Dispatching to LeadDiscoveryEmployee.execute()")
             return employee.execute(payload)
 
         if command_name == "view_employees":
