@@ -1,5 +1,20 @@
 from argparse import ArgumentParser, Namespace
 import logging
+import sys
+
+# Force UTF-8 output so business names with non-Windows-1252 characters
+# (e.g. rare Unicode glyphs scraped from Google Maps) print without raising
+# UnicodeEncodeError on the Windows console.
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
+if hasattr(sys.stderr, "reconfigure"):
+    try:
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
 
 from nexus.kernel.kernel import NexusKernel
 from nexus.employees.lead_discovery.models import LeadDiscoveryRequest, LeadDiscoveryResult
@@ -67,6 +82,19 @@ class OperatorConsole:
     # ---------------------------------------------------------------------
     # Helper methods
     # ---------------------------------------------------------------------
+    @staticmethod
+    def _safe(value: object) -> str:
+        """Return a console-safe string, replacing characters the active
+        terminal codec cannot encode (e.g. rare Unicode on Windows cp1252)."""
+        if value is None:
+            return ""
+        text = str(value)
+        try:
+            text.encode(sys.stdout.encoding or "utf-8", errors="strict")
+            return text
+        except (UnicodeEncodeError, LookupError):
+            return text.encode("utf-8", errors="ignore").decode("utf-8")
+
     def _ensure_kernel(self) -> NexusKernel:
         """Create and start the kernel if it hasn't been instantiated yet."""
         if self._kernel is None:
@@ -104,13 +132,13 @@ class OperatorConsole:
         if isinstance(result, LeadDiscoveryResult):
             print(f"Discovered {result.business_count} businesses:")
             for biz in result.businesses:
-                print(f"- {biz.business_name} ({biz.business_category})")
+                print(f"- {self._safe(biz.business_name)} ({self._safe(biz.business_category)})")
                 if biz.address:
-                    print(f"  Address: {biz.address}")
+                    print(f"  Address: {self._safe(biz.address)}")
                 if biz.phone:
-                    print(f"  Phone: {biz.phone}")
+                    print(f"  Phone: {self._safe(biz.phone)}")
                 if biz.website:
-                    print(f"  Website: {biz.website}")
+                    print(f"  Website: {self._safe(biz.website)}")
         else:
             # Fallback for unexpected payloads
             print("Unexpected result from kernel:", result)

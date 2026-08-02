@@ -7,8 +7,23 @@ Starts the Nexus Operator Console which communicates exclusively with the Nexus 
 """
 
 import sys
+
+# Force UTF-8 output so business names scraped from Google Maps that contain
+# characters outside the Windows console codec (cp1252) print without raising
+# UnicodeEncodeError.
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
+if hasattr(sys.stderr, "reconfigure"):
+    try:
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
+
 from nexus.kernel.kernel import NexusKernel
-from src.nexus.operator.console import OperatorConsole
+from nexus.operator.console import OperatorConsole
 
 
 def main() -> None:

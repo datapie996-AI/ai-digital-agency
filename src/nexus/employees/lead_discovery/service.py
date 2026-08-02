@@ -9,6 +9,8 @@ from nexus.employees.lead_discovery.events import BusinessesDiscoveredEvent
 from nexus.employees.lead_discovery.models import LeadDiscoveryRequest, LeadDiscoveryResult, NormalizedBusiness
 from nexus.kernel.events import Event
 from nexus.kernel.kernel import NexusKernel
+from nexus.memory.business_repository import BusinessRepository
+from nexus.memory.models import Business, BusinessStatus
 from nexus.providers.models.business import BusinessSearchRequest, BusinessSearchResult
 from nexus.providers.services.provider_manager import ProviderManager
 
@@ -24,6 +26,7 @@ class LeadDiscoveryService:
         self.provider_manager = provider_manager
         self.kernel = kernel
         self.logger = logging.getLogger("nexus.employees.lead_discovery")
+        self.repository = BusinessRepository()
 
     def discover(self, request: LeadDiscoveryRequest) -> LeadDiscoveryResult:
         """Discover businesses using the selected provider and normalize the results."""
@@ -70,6 +73,9 @@ class LeadDiscoveryService:
         self.logger.debug("Businesses normalized: %d", len(normalized))
         self.logger.debug("Normalized businesses: %s", normalized)
 
+        persisted_businesses = [self._persist_business(business, provider_name) for business in normalized]
+        self.logger.info("Persisted %d businesses to the repository", len(persisted_businesses))
+
         event = BusinessesDiscoveredEvent(
             event_id=str(uuid.uuid4()),
             event_type="businesses.discovered",
@@ -104,6 +110,8 @@ class LeadDiscoveryService:
                 "business_category": request.business_category,
                 "search_radius_km": request.search_radius_km,
                 "max_results": request.max_results,
+                "repository_path": str(self.repository.db_path),
+                "persisted_businesses": [business.business_id for business in persisted_businesses],
             },
         )
 
@@ -132,3 +140,27 @@ class LeadDiscoveryService:
             review_count=metadata.get("review_count"),
             metadata=metadata,
         )
+
+    def _persist_business(self, normalized_business: NormalizedBusiness, provider_name: str) -> Business:
+        """Save a discovered business into the shared repository."""
+        business = Business(
+            business_id=normalized_business.business_id,
+            business_name=normalized_business.business_name,
+            business_category=normalized_business.business_category,
+            address=normalized_business.address,
+            phone=normalized_business.phone,
+            website=normalized_business.website,
+            email=normalized_business.email,
+            provider=provider_name,
+            provider_business_id=normalized_business.provider_business_id,
+            status=BusinessStatus.DISCOVERED,
+            metadata={
+                **(normalized_business.metadata or {}),
+                "latitude": normalized_business.latitude,
+                "longitude": normalized_business.longitude,
+                "opening_hours": normalized_business.opening_hours,
+                "google_rating": normalized_business.google_rating,
+                "review_count": normalized_business.review_count,
+            },
+        )
+        return self.repository.upsert(business)

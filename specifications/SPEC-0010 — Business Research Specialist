@@ -1,0 +1,397 @@
+# SPEC-0010 — Business Research Specialist
+
+**Status:** Approved  
+**Version:** 1.0  
+**Author:** Nexus Architecture  
+**Type:** Digital Employee Specification
+
+---
+
+# 1. Objective
+
+The Business Research Specialist enriches businesses that have already been discovered.
+
+Its responsibility is to collect complete public business information and prepare each business for deeper analysis by future employees.
+
+Unlike the Lead Discovery Specialist, this employee does not search for new businesses.
+
+It only works with businesses already stored inside the Business Repository.
+
+---
+
+# 2. Responsibilities
+
+The Business Research Specialist is responsible for:
+
+- Loading discovered businesses
+- Visiting each Google Maps business page
+- Collecting complete business information
+- Visiting the official website
+- Collecting public company information
+- Updating the Business Repository
+- Publishing research events
+
+It never discovers new businesses.
+
+---
+
+# 3. Position Inside Nexus
+
+```
+Lead Discovery Specialist
+
+        │
+
+        ▼
+
+Business Repository
+
+(Status = DISCOVERED)
+
+        │
+
+        ▼
+
+Business Research Specialist
+
+        │
+
+        ▼
+
+Business Repository
+
+(Status = RESEARCHED)
+
+        │
+
+        ▼
+
+Website Intelligence Specialist
+```
+
+---
+
+# 4. Trigger
+
+This employee starts when businesses exist with
+
+```
+Status = DISCOVERED
+```
+
+---
+
+# 5. Input
+
+The employee retrieves businesses from the repository.
+
+Example:
+
+```
+SELECT *
+
+FROM Businesses
+
+WHERE Status = DISCOVERED
+```
+
+The operator provides no additional information.
+
+---
+
+# 6. Responsibilities During Research
+
+For every business the employee should:
+
+Open the Google Maps business page.
+
+Collect:
+
+- Business Name
+- Business Category
+- Full Address
+- Phone Number
+- Website
+- Opening Hours
+- Google Rating
+- Review Count
+- Google Maps URL
+- Coordinates
+- Business Description (if available)
+
+---
+
+# 7. Website Research
+
+If a website exists:
+
+Visit it using the Browser Platform.
+
+Collect:
+
+- Company Name
+- Contact Email
+- Contact Phone
+- Contact Page
+- About Page
+- Services
+- Products
+- Facebook
+- Instagram
+- LinkedIn
+- YouTube
+- WhatsApp
+- Contact Form
+- Privacy Policy URL
+- Terms URL
+
+Only publicly available information may be collected.
+
+---
+
+# 8. Browser Usage
+
+The employee never communicates directly with Playwright.
+
+Browser access must happen only through
+
+```
+Browser Platform
+```
+
+---
+
+# 9. Connector Usage
+
+Google Maps access must happen only through
+
+```
+Google Maps Connector
+```
+
+The employee never contains provider-specific logic.
+
+---
+
+# 10. Repository Updates
+
+After successful research
+
+update the existing business.
+
+Example:
+
+```
+Website
+
+Email
+
+Phone
+
+Opening Hours
+
+Rating
+
+Review Count
+
+Social Links
+
+Coordinates
+
+Metadata
+```
+
+The repository remains the single source of truth.
+
+---
+
+# 11. Status Transition
+
+Before research
+
+```
+DISCOVERED
+```
+
+After research
+
+```
+RESEARCHED
+```
+
+Only the repository changes lifecycle state.
+
+---
+
+# 12. Events
+
+After completion
+
+publish
+
+```
+BusinessesResearchedEvent
+```
+
+The event should contain
+
+- Business ID
+- Timestamp
+- Employee ID
+- Previous Status
+- New Status
+
+---
+
+# 13. Error Handling
+
+If research fails
+
+the employee should
+
+- log the error
+- continue with the next business
+- avoid stopping the entire workflow
+
+Individual failures must not terminate batch execution.
+
+---
+
+# 14. Progress Reporting
+
+The employee should report progress.
+
+Example:
+
+```
+Loading discovered businesses...
+
+Found 120 businesses.
+
+Researching 1 / 120
+
+Researching 2 / 120
+
+...
+
+Updating repository...
+
+Completed.
+```
+
+The Operator Console displays these messages.
+
+---
+
+# 15. Logging
+
+The employee logs
+
+- research start
+- business processed
+- website visited
+- repository updated
+- failures
+- completion summary
+
+---
+
+# 16. Performance
+
+The employee should
+
+- process businesses sequentially by default
+- support future parallel execution
+- reuse browser sessions when possible
+- minimize duplicate website visits
+
+---
+
+# 17. Dependencies
+
+Requires
+
+- SPEC-0002 Employee DNA
+- SPEC-0003 Kernel
+- SPEC-0004 Provider Framework
+- SPEC-0006 Browser Automation Platform
+- SPEC-0007 Google Maps Connector
+- SPEC-0009 Business Repository
+
+---
+
+# 18. Output
+
+The employee returns
+
+```
+BusinessResearchResult
+```
+
+including
+
+- Businesses Processed
+- Businesses Updated
+- Businesses Failed
+- Execution Time
+- Repository Statistics
+
+---
+
+# 19. Acceptance Criteria
+
+Implementation is complete when
+
+✓ Loads businesses with Status = DISCOVERED.
+
+✓ Uses only the Browser Platform.
+
+✓ Uses only the Google Maps Connector.
+
+✓ Visits the business website when available.
+
+✓ Extracts complete public business information.
+
+✓ Updates the repository.
+
+✓ Changes status to RESEARCHED.
+
+✓ Publishes BusinessesResearchedEvent.
+
+✓ Reports progress through the Operator Console.
+
+✓ Handles failures without stopping the batch.
+
+---
+
+# 20. Out of Scope
+
+This employee does not
+
+- discover businesses
+- qualify businesses
+- analyze websites
+- generate AI summaries
+- find emails beyond publicly available contact information
+- send emails
+- interact with CRMs
+
+Those responsibilities belong to future employees.
+
+---
+
+# 21. Future Consumers
+
+Businesses marked
+
+```
+Status = RESEARCHED
+```
+
+become the input for
+
+- SPEC-0011 Website Intelligence Specialist
+- SPEC-0012 Email Discovery Specialist
+- SPEC-0013 Social Media Specialist
+
+The Business Research Specialist is the bridge between discovery and business intelligence.
